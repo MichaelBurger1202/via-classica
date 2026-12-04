@@ -50,8 +50,9 @@ with sync_playwright() as pw:
         assert page.evaluate("localStorage.getItem(VCEnv.namespace+'vc.data.active')") is None
         page.evaluate("() => { resumeWrites(); }")
         oversized = {**fixture, 'localStorage':{**fixture['localStorage'],'viaClassicaFixturePadding':'x'*(6*1024*1024)}}
+        page.locator("#fullBackupStatus").evaluate("e => { e.textContent = ''; }")
         upload(oversized)
-        page.wait_for_function("document.querySelector('#fullBackupStatus').classList.contains('bad') && /quota/i.test(document.querySelector('#fullBackupStatus').textContent)")
+        page.wait_for_function("!document.querySelector('#importFullBackupFile').value && document.querySelector('#fullBackupStatus').classList.contains('bad') && /quota/i.test(document.querySelector('#fullBackupStatus').textContent)")
         assert page.evaluate("localStorage.getItem(VCEnv.namespace+'vc.data.active')") is None
     with page.expect_navigation():
         upload(fixture)
