@@ -1,9 +1,9 @@
 (function(){
 const STORAGE='viaClassicaV2';
-const readStorage=(key,fallback=null)=>{try{return localStorage.getItem(key)??fallback}catch(_){return fallback}};
+const readStorage=(key,fallback=null)=>{try{return VCData.storage.getItem(key)??fallback}catch(_){return fallback}};
 let state;
-try { state=JSON.parse(readStorage(STORAGE,'{}')||'{}')||{}; } catch(e) { const raw=readStorage(STORAGE,null); try { if(raw) localStorage.setItem(STORAGE+'_corrupt_backup',raw); } catch(_) {} state={}; }
-if(!state || typeof state!=='object' || Array.isArray(state)){const raw=readStorage(STORAGE,null);try{if(raw&&!localStorage.getItem(STORAGE+'_corrupt_backup'))localStorage.setItem(STORAGE+'_corrupt_backup',raw)}catch(_){}state={};}
+try { state=JSON.parse(readStorage(STORAGE,'{}')||'{}')||{}; } catch(e) { const raw=readStorage(STORAGE,null); try { if(raw) VCData.storage.setItem(STORAGE+'_corrupt_backup',raw); } catch(_) {} state={}; }
+if(!state || typeof state!=='object' || Array.isArray(state)){const raw=readStorage(STORAGE,null);try{if(raw&&!VCData.storage.getItem(STORAGE+'_corrupt_backup'))VCData.storage.setItem(STORAGE+'_corrupt_backup',raw)}catch(_){}state={};}
 const initialLinksPresent=Object.prototype.hasOwnProperty.call(state,'links')&&Array.isArray(state.links);
 window.VCGuard.track(STORAGE);
 state.checks=(state.checks && typeof state.checks==='object' && !Array.isArray(state.checks))?state.checks:{};
@@ -84,8 +84,8 @@ window.addEventListener('appinstalled', () => {
 });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=15.2-r2').catch(() => {});
+  queueMicrotask(() => {
+    navigator.serviceWorker.register('./sw.js?v=vc02').catch(() => {});
   });
 }
 

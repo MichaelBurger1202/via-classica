@@ -50,8 +50,8 @@ function reconcile(previous,incoming){
  }
  return {...incoming,events:updated};
 }
-function readCache(){try{const raw=localStorage.getItem(KEY);return raw?normalize(JSON.parse(raw)):null}catch(e){console.warn('Via Classica: calendar cache not readable',e);return null}}
-function persistCache(value){try{localStorage.setItem(KEY,JSON.stringify(value));return true}catch(e){console.warn('Via Classica: calendar cache not writable',e);return false}}
+function readCache(){try{const raw=VCData.storage.getItem(KEY);return raw?normalize(JSON.parse(raw)):null}catch(e){console.warn('Via Classica: calendar cache not readable',e);return null}}
+function persistCache(value){try{VCData.storage.setItem(KEY,JSON.stringify(value));return true}catch(e){console.warn('Via Classica: calendar cache not writable',e);return false}}
 function formatDay(s){const [y,m,d]=s.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(new Date(y,m-1,d,12))}
 function formatMonth(day){const [y,m]=day.split('-').map(Number);const month=new Intl.DateTimeFormat('ru-RU',{month:'long'}).format(new Date(y,m-1,1,12));return month.charAt(0).toUpperCase()+month.slice(1)+' '+y}
 function note(text){const x=el('calendarStatus');if(x)x.textContent=text}

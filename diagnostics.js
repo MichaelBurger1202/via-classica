@@ -16,7 +16,7 @@
  const $=id=>document.getElementById(id);
  let state=blank(),bank={bankVersion:'unavailable',items:[]},approved=[],issues=[],readiness=null,loading=true;
  let message='';
- try{window.VCGuard?.track(KEY);const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.schemaVersion===1&&Array.isArray(parsed.attempts)){
+ try{window.VCGuard?.track(KEY);const raw=VCData.storage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.schemaVersion===1&&Array.isArray(parsed.attempts)){
    state={...blank(),...parsed,attempts:parsed.attempts.filter(x=>x&&typeof x==='object')};
  }else message='Формат сохранённых диагностик неизвестен. Данные не изменены; восстановите совместимую копию.';}}
  catch(e){message='Историю диагностики не удалось прочитать. Она не будет перезаписана до проверки.';state=null;}
@@ -184,7 +184,7 @@
   catch(e){bank={bankVersion:'unavailable',items:[]};approved=[];issues=['Банк недоступен: '+String(e?.message||e)];}
   loading=false;readiness=readyStatus();render();}
  function open(){const host=$('diagnosticPanel');if(!host)return;host.hidden=false;render();host.scrollIntoView({behavior:'auto',block:'start'});host.querySelector('h3')?.setAttribute('tabindex','-1');host.querySelector('h3')?.focus({preventScroll:true});}
- document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-english-action="diagnostic"]').forEach(b=>b.addEventListener('click',open));load();});
+ queueMicrotask(()=>{document.querySelectorAll('[data-english-action="diagnostic"]').forEach(b=>b.addEventListener('click',open));load();});
  // Public diagnostic API exposes read-only metadata and UI actions, not a path for
  // bypassing expert review or injecting scoring data in the shipped application.
  window.VCDiagnostics={open,reloadBank:load,summary:()=>({ready:!!readiness?.initial,repeatReady:!!readiness?.repeat,validatedItems:approved.length,attempts:state?.attempts?.length||0,status:bank.status||'unknown'})};

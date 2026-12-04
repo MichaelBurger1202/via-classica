@@ -15,28 +15,30 @@
 <p>Эта страница создаёт резервную копию данных Via Classica, которые браузер хранит на этом сайте: задачи, отметки, ссылки, настройки планера, профиль английского, словарь и историю тренировок.</p>
 <div class="note"><b>Важно:</b> открой эту страницу на том же домене, где сейчас работает Via Classica. Файл создаётся прямо в браузере и никуда не отправляется.</div>
 <button id="backup" type="button">Скачать резервную копию JSON</button>
+<button id="previous" type="button" hidden>Скачать копию до последнего восстановления</button>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 <p class="fine">Сохрани файл в надёжное место и не редактируй его вручную. После обновления открой в Via Classica раздел «Данные и резервная копия» и перетащи JSON-файл в область загрузки либо выбери его кнопкой.</p>
 </main>
+<script src="data-layer.js?v=vc02"></script>
 <script>
-(function(){
+(async function(){
+  await VCData.begin();
   const button=document.getElementById('backup'),status=document.getElementById('status');
-  button.addEventListener('click',function(){
+  const previous=document.getElementById('previous');
+  previous.hidden=!VCData.storage.getItem('viaClassicaFullBackup_preimport');
+  function download(previousState){
     try{
-      const local={};
-      for(let i=0;i<localStorage.length;i++){
-        const key=localStorage.key(i);
-        if(key&&key.startsWith('viaClassica'))local[key]=localStorage.getItem(key);
-      }
-      const payload={format:'via-classica-full-backup-v1',appVersion:'pre-v14',createdAt:new Date().toISOString(),localStorage:local,sessionStorage:{viaClassicaReturnTask:sessionStorage.getItem('viaClassicaReturnTask')}};
+      const payload=previousState ? JSON.parse(VCData.storage.getItem('viaClassicaFullBackup_preimport')) : VCData.snapshot();
       const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='via-classica-pre-update-backup-'+new Date().toISOString().slice(0,10)+'.json';
       document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-      status.textContent='Копия подготовлена: '+Object.keys(local).length+' записей. Проверь папку «Загрузки» и сохрани JSON вне репозитория.';
+      status.textContent='Копия подготовлена: '+Object.keys(payload.localStorage).length+' записей. Проверь папку «Загрузки» и сохрани JSON вне репозитория.';
       status.style.color='var(--accent)';
     }catch(e){status.textContent='Не удалось создать копию: '+String(e&&e.message||e);status.style.color='#a23b32';}
-  });
+  }
+  previous.onclick=()=>download(true);
+  button.onclick=()=>download(false);
 })();
 </script>
 </body></html>

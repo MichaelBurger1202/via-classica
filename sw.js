@@ -1,22 +1,24 @@
-const CACHE = 'via-classica-v15.2-r2-candidate';
+const CACHE = 'via-classica-vc02';
 const ASSETS = [
   './',
   './index.html',
+  './data-layer.js?v=vc02',
+  './backup-before-update.html',
   './styles.css?v=15.2-r1',
-  './storage-guard.js?v=15.0-p4',
-  './app.js?v=15.2-r2',
-  './planner.js?v=15.1-d1',
-  './english.js?v=15.2-r2',
-  './manifest.webmanifest?v=15.2-r2',
+  './storage-guard.js?v=vc02',
+  './app.js?v=vc02',
+  './planner.js?v=vc02',
+  './english.js?v=vc02',
+  './manifest.webmanifest?v=vc02',
   './icon-192.png',
   './icon-512.png',
   './via-classica-schedule-current.json?v=15.0-p4',
-  './calendar.js?v=15.0-p4',
-  './design.js?v=15.0-p4',
-  './diagnostics.js?v=15.2-draft',
+  './calendar.js?v=vc02',
+  './design.js?v=vc02',
+  './diagnostics.js?v=vc02',
   './english-diagnostic-bank-v1.json?v=15.1-d1',
-  './via-classica-events-current.json?v=15.0-p4',
-  './sw.js?v=15.2-r2'
+  './via-classica-events-current.json?v=14.8-p2',
+  './sw.js?v=vc02'
 ];
 
 self.addEventListener('install', event => {
