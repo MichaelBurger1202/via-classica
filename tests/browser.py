@@ -17,7 +17,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://localhost:{server.server_port}/'
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+    browser = pw.chromium.launch(executable_path=os.getenv('VC_CHROMIUM') or None)
     context = browser.new_context()
     page = context.new_page()
     errors = []
@@ -42,17 +42,17 @@ with sync_playwright() as pw:
         page.evaluate("""() => { const original=Storage.prototype.setItem;
           window.resumeWrites=()=>Storage.prototype.setItem=original;
           Storage.prototype.setItem=function(k,v){
-            if(k.startsWith('vc.gen.'))throw new DOMException('Test quota','QuotaExceededError');
+            if(k.startsWith(VCEnv.namespace+'vc.gen.'))throw new DOMException('Test quota','QuotaExceededError');
             return original.call(this,k,v);
           }; }""")
         upload(fixture)
-        page.wait_for_function("document.querySelector('#fullBackupStatus').textContent.includes('Test quota')")
-        assert page.evaluate("localStorage.getItem('vc.data.active')") is None
+        page.wait_for_function("document.querySelector('#fullBackupStatus').textContent.includes('(quota)')")
+        assert page.evaluate("localStorage.getItem(VCEnv.namespace+'vc.data.active')") is None
         page.evaluate("() => { resumeWrites(); }")
         oversized = {**fixture, 'localStorage':{**fixture['localStorage'],'viaClassicaFixturePadding':'x'*(6*1024*1024)}}
         upload(oversized)
-        page.wait_for_function("document.querySelector('#fullBackupStatus').classList.contains('bad') && /quota/i.test(document.querySelector('#fullBackupStatus').textContent) && !document.querySelector('#fullBackupStatus').textContent.includes('Test quota')")
-        assert page.evaluate("localStorage.getItem('vc.data.active')") is None
+        page.wait_for_function("document.querySelector('#fullBackupStatus').classList.contains('bad') && /quota/i.test(document.querySelector('#fullBackupStatus').textContent)")
+        assert page.evaluate("localStorage.getItem(VCEnv.namespace+'vc.data.active')") is None
     with page.expect_navigation():
         upload(fixture)
     page.wait_for_function("typeof window.showEnglishDictionary === 'function'")

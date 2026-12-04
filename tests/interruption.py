@@ -1,5 +1,6 @@
 """Stop a Chromium page at a native write boundary, then reopen its origin."""
 import json
+import os
 import threading
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,13 +15,13 @@ server = ThreadingHTTPServer(('127.0.0.1',0), Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url = f'http://localhost:{server.server_port}/backup-before-update.html'
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+    browser = pw.chromium.launch(executable_path=os.getenv('VC_CHROMIUM') or None)
     for phase in ['staging','published']:
         ctx = browser.new_context()
         page = ctx.new_page()
         page.goto(url)
         page.wait_for_function("!!document.querySelector('#backup').onclick")
-        page.evaluate("localStorage.setItem('viaClassicaV2', JSON.stringify({tasks:[]}))")
+        page.evaluate("VCData.storage.setItem('viaClassicaV2', JSON.stringify({tasks:[]}))")
         source = page.evaluate('VCData.snapshot().localStorage')
         cdp = ctx.new_cdp_session(page)
         cdp.send('Debugger.enable')
@@ -28,8 +29,8 @@ with sync_playwright() as pw:
           const original=Storage.prototype.setItem;
           Storage.prototype.setItem=function(k,v){
             original.call(this,k,v);
-            if((phase==='staging' && k.startsWith('vc.gen.')) ||
-               (phase==='published' && k==='vc.data.active')) { debugger; }
+            if((phase==='staging' && k.startsWith(VCEnv.namespace+'vc.gen.')) ||
+               (phase==='published' && k===VCEnv.namespace+'vc.data.active')) { debugger; }
           };
         }""",phase)
         paused = []

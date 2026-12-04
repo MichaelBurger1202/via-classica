@@ -10,3 +10,4 @@ tar -xf "$baseline/base.tar" -C "$baseline"
 VC_BASELINE="$baseline" python3 tests/browser.py
 python3 tests/browser.py
 python3 tests/interruption.py
+python3 tests/isolation.py "$baseline"

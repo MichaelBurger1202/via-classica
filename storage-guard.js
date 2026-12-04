@@ -25,7 +25,7 @@
       expected.set(key,serialized);return {ok:true};
     }catch(e){notice('Не удалось сохранить изменение '+(labels[key]||key)+'. Изменение отменено. Проверьте доступность хранилища.');console.warn('Via Classica guarded write failed',key,e);return {ok:false,error:String(e)};}
   }
-  function isStale(key){return stale.has(key)}
+  function isStale(key){return stale.has(key) || (expected.has(key) && expected.get(key)!==VCData.storage.getItem(key))}
   window.addEventListener('storage',e=>{
     if(e.key===null){['viaClassicaV2','viaClassicaPlannerV3','viaClassicaEnglishV1'].forEach(k=>stale.add(k));notice('Хранилище Via Classica изменено в другом окне. Сохранение из этого окна приостановлено до обновления страницы.',true);return;}
     const key=VCData.logical(e.key);

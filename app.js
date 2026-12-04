@@ -85,7 +85,7 @@ window.addEventListener('appinstalled', () => {
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   queueMicrotask(() => {
-    navigator.serviceWorker.register('./sw.js?v=vc02').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=vc03', {scope:VCEnv.scope}).catch(() => {});
   });
 }
 

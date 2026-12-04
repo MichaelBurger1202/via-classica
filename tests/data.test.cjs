@@ -23,7 +23,7 @@ function machine(map, interrupt = Infinity) {
     };
   }
   const window = {};
-  vm.runInNewContext(source,{window,localStorage:store(map),sessionStorage:store(new Map()),
+  vm.runInNewContext(source,{VCEnv:{namespace:"",lock:"production"},window,localStorage:store(map),sessionStorage:store(new Map()),
     navigator:{locks:{request:async (name,options,fn)=>fn({})}},crypto});
   return window.VCData;
 }

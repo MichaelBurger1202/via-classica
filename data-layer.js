@@ -1,13 +1,15 @@
 // A committed generation is selected by one atomic localStorage write.
-// Original native keys and earlier generations stay available for recovery.
+// Keep original keys, the selected generation and its direct predecessor.
 (() => {
   'use strict';
-  const pointer = 'vc.data.active';
-  const pending = 'vc.data.staging';
+  const namespace = VCEnv.namespace;
+  const generations = namespace + 'vc.gen.';
+  const pointer = namespace + 'vc.data.active';
+  const pending = namespace + 'vc.data.staging';
   const safety = 'viaClassicaFullBackup_preimport';
   const returnKey = 'viaClassicaReturnTask';
   const format = 'via-classica-full-backup-v1';
-  const lock = 'via-classica-data-access';
+  const lock = VCEnv.lock;
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const strings = value => Array.isArray(value) && value.every(item => typeof item === 'string');
   const records = value => Array.isArray(value) && value.every(object);
@@ -56,7 +58,7 @@
   let generation, prefix, unlock, lease, writable = false;
   function select() {
     generation = localStorage.getItem(pointer);
-    prefix = generation ? 'vc.gen.' + generation + '.' : '';
+    prefix = generation ? generations + generation + '.' : namespace;
   }
   function current() {
     check(localStorage.getItem(pointer) === generation, 'Данные восстановлены в другом окне. Обновите страницу.');
@@ -75,8 +77,8 @@
   };
   const session = {
     getItem(key) { current(); return sessionStorage.getItem(prefix + key); },
-    setItem(key,value) { current(); sessionStorage.setItem(prefix + key,value); },
-    removeItem(key) { current(); sessionStorage.removeItem(prefix + key); }
+    setItem(key,value) { current(); check(writable,'Запись временно заблокирована.'); sessionStorage.setItem(prefix + key,value); },
+    removeItem(key) { current(); check(writable,'Запись временно заблокирована.'); sessionStorage.removeItem(prefix + key); }
   };
   function snapshot() {
     current();
@@ -85,7 +87,7 @@
       const key = logical(localStorage.key(i));
       if (key && key !== safety) entries[key] = storage.getItem(key);
     }
-    return {format, formatVersion:1, productVersion:'15.3-vc02', createdAt:new Date().toISOString(),
+    return {format, formatVersion:1, productVersion:'15.3-vc03', createdAt:new Date().toISOString(),
       localStorage:entries, sessionStorage:{[returnKey]:session.getItem(returnKey)}};
   }
   function begin() {
@@ -105,6 +107,35 @@
     store.setItem(key,value);
     check(store.getItem(key) === value,'Не удалось проверить записанные данные.');
   }
+  // Only UUID generation keys in this environment are eligible. Original storage
+  // has no generation prefix. Work from a stable list as Storage order can change.
+  function prune(active, previous) {
+    for (const store of [localStorage,sessionStorage]) {
+      const obsolete = [];
+      for (let i=0; i<store.length; i++) {
+        const key = store.key(i);
+        if (!key.startsWith(generations)) continue;
+        const id = key.slice(generations.length).split('.')[0];
+        if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) &&
+            id !== active && id !== previous) obsolete.push(key);
+      }
+      for (const key of obsolete) store.removeItem(key);
+    }
+  }
+
+  async function spaceEstimate(payload,before) {
+    const kib = 1024;
+    const bytes = 2 * (JSON.stringify(payload).length + JSON.stringify(before).length);
+    let message = 'Оценка места для подготовки и копии: около ' + Math.ceil(bytes/kib) + ' КиБ.';
+    try {
+      const estimate = await navigator.storage?.estimate();
+      if (Number.isFinite(estimate?.quota) && Number.isFinite(estimate.usage)) {
+        message += ' Свободно для всего сайта около ' +
+          Math.floor(Math.max(0,estimate.quota-estimate.usage)/kib) + ' КиБ.';
+      }
+    } catch { /* Browsers may withhold origin quota information. */ }
+    return message + ' Отдельный лимит localStorage проверяется при записи.';
+  }
   async function restore(payload, before) {
     const {entries, task} = parse(payload);
     check(navigator.locks && writable && unlock,'Для восстановления нужен браузер с Web Locks и активное окно.');
@@ -118,18 +149,10 @@
         const now = snapshot();
         check(JSON.stringify(now.localStorage) === JSON.stringify(before.localStorage) &&
           now.sessionStorage[returnKey] === before.sessionStorage[returnKey], 'После просмотра данные изменились. Выберите файл повторно.');
-        // Under the exclusive lease only an unpublished generation can be discarded.
-        const unfinished = localStorage.getItem(pending);
-        if (unfinished && unfinished !== generation) {
-          const abandoned = 'vc.gen.' + unfinished + '.';
-          for (let i=localStorage.length-1; i>=0; i--) {
-            const key = localStorage.key(i);
-            if (key.startsWith(abandoned)) localStorage.removeItem(key);
-          }
-          sessionStorage.removeItem(abandoned + returnKey);
-        }
+        const previous = generation && localStorage.getItem(prefix + 'parent');
+        prune(generation, previous);
         const next = crypto.randomUUID();
-        const staging = 'vc.gen.' + next + '.';
+        const staging = generations + next + '.';
         const written = [];
         checkedWrite(localStorage,pending,next);
         try {
@@ -137,6 +160,7 @@
             written.push(key);
             checkedWrite(localStorage,staging + key,value);
           };
+          if (generation) stage('parent',generation);
           // Unknown existing keys survive even when absent from an older backup.
           for (const [key,value] of Object.entries(now.localStorage)) {
             if (key !== 'viaClassicaPlannerV3_migration_v14' && !Object.hasOwn(schemas,key) && !Object.hasOwn(entries,key)) stage(key,value);
@@ -152,7 +176,7 @@
           throw error;
         }
         // A leftover marker for the active generation is harmless.
-        try { localStorage.removeItem(pending); } catch {}
+        try { localStorage.removeItem(pending); prune(next,generation); } catch {}
       });
     } catch (error) {
       await begin();
@@ -161,9 +185,12 @@
         generation = originalGeneration;
         throw new Error('Данные изменились в другом окне. Обновите страницу.');
       }
+      if (error.name === 'QuotaExceededError') {
+        throw new Error('Недостаточно места (quota). Скачайте копию и освободите место. Исходные данные сохранены.');
+      }
       throw error;
     }
     // Keep the old UI read-only until the caller reloads it.
   }
-  window.VCData = {begin, storage, session, logical, snapshot, parse, restore, schemas:Object.keys(schemas)};
+  window.VCData = {begin, spaceEstimate, storage, session, logical, snapshot, parse, restore, schemas:Object.keys(schemas)};
 })();
