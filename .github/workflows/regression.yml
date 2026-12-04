@@ -1,0 +1,39 @@
+name: Data regression
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.14'
+      - run: pip install -r tests/requirements.txt
+      - run: python -m playwright install --with-deps --no-shell chromium
+      - name: Run regression suite with full Chromium
+        shell: bash
+        run: |
+          export VC_CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          if ! sh -x tests/run.sh > "$RUNNER_TEMP/regression.log" 2>&1; then
+            tail -40 "$RUNNER_TEMP/regression.log"
+            python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          lines = (Path(os.environ["RUNNER_TEMP"]) / "regression.log").read_text().splitlines()
+          message = "\n".join(lines[-18:]).replace("%", "%25").replace("\n", "%0A")
+          print("::error title=Regression failure::" + message)
+          PYTHON
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/regression.log"

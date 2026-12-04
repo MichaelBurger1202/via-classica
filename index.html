@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Via Classica — 2026–2029</title>
 <link rel="stylesheet" href="styles.css?v=15.2-r1">
-<link rel="manifest" href="manifest.webmanifest?v=15.2-r2">
+<link rel="manifest" href="manifest.webmanifest?v=vc03">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -136,7 +136,7 @@
 
 
     <section id="data" class="page"><div class="section-hero"><div><small>НАСТРОЙКИ / ДАННЫЕ</small><h2>Резервная копия и перенос</h2><p>Сохрани полную копию перед обновлением или перенеси свои данные в другой браузер. Файл остаётся у тебя и не отправляется на сервер.</p></div></div>
-      <div class="backup-panel panel"><div><small class="eyebrow">ПОЛНАЯ КОПИЯ</small><h3>Сохранить или восстановить Via Classica</h3><p>В копию входят задачи и отметки, архив ссылок, настройки планера, профиль английского, словарь и история тренировок. Перед восстановлением приложение сначала сохраняет текущие данные, а затем просит подтверждение.</p></div><div class="backup-actions"><button class="primary" id="exportFullBackup" type="button">Скачать полную копию (.json)</button><input id="importFullBackupFile" type="file" accept=".json,application/json" hidden><button class="ghost-dark" id="chooseFullBackup" type="button">Выбрать файл для восстановления</button></div>
+      <div class="backup-panel panel"><div><small class="eyebrow">ПОЛНАЯ КОПИЯ</small><h3>Сохранить или восстановить Via Classica</h3><p>В копию входят задачи и отметки, архив ссылок, настройки планера, профиль английского, словарь и история тренировок. Перед подтверждением приложение покажет изменения. Страховочную копию можно скачать на <a href="backup-before-update.html">странице резервирования</a>.</p></div><div class="backup-actions"><button class="primary" id="exportFullBackup" type="button">Скачать полную копию (.json)</button><input id="importFullBackupFile" type="file" accept=".json,application/json" hidden><button class="ghost-dark" id="chooseFullBackup" type="button">Выбрать файл для восстановления</button></div>
         <div id="backupDropZone" class="backup-dropzone" tabindex="0" role="button" aria-label="Перетащить резервную копию сюда или выбрать файл"><span class="backup-drop-icon">↓</span><div><b>Загрузи резервную копию сюда</b><p>Перетащи JSON-файл в эту область или нажми «Выбрать файл для восстановления».</p><small>Поддерживаются полные копии Via Classica v14.4, v14.3 и совместимые копии v14.1 / pre-v14.</small></div></div>
         <div id="fullBackupStatus" class="schedule-status" aria-live="polite"></div>
       </div>
@@ -153,6 +153,21 @@
 
 <div class="modal" id="linkModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle"><div class="modal-card"><button class="modal-close" id="closeModal" type="button" aria-label="Закрыть окно">×</button><small>НОВАЯ ССЫЛКА</small><h2 id="linkModalTitle">Добавить в архив</h2><form id="linkForm"><label>Название<input id="linkName" required placeholder="Например, Sapienza — Classics"></label><label>Ссылка<input id="linkUrl" type="url" required placeholder="https://…"></label><label>Категория<select id="linkCategory"><option>Вузы</option><option>Олимпиады</option><option>IELTS</option><option>Подготовка</option><option>Документы</option><option>Италия</option><option>Мои ссылки</option></select></label><label class="checkline"><input id="linkFav" type="checkbox"> Добавить в избранное</label><div class="modal-actions"><button type="button" class="ghost" id="cancelLink">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></div></div>
 
-<script src="storage-guard.js?v=15.0-p4"></script><script src="app.js?v=15.2-r2"></script><script src="planner.js?v=15.1-d1"></script><script src="english.js?v=15.2-r2"></script><script src="calendar.js?v=15.0-p4"></script><script src="design.js?v=15.0-p4"></script><script src="diagnostics.js?v=15.2-draft"></script>
+<script src="environment.js?v=vc03"></script>
+<script src="data-layer.js?v=vc03"></script>
+<script type="module">
+try {
+  await VCData.begin();
+  for (const name of ['storage-guard','app','planner','english','calendar','design','diagnostics']) {
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=name+'.js?v=vc03';
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('Не удалось загрузить '+name));
+      document.body.append(script);
+    });
+  }
+} catch(error) { document.body.textContent='Ошибка запуска. '+error.message; }
+</script>
 </body>
 </html>

@@ -1,0 +1,15 @@
+{
+  "format": "via-classica-full-backup-v1",
+  "appVersion": 14,
+  "localStorage": {
+    "viaClassicaV2": "{\"tasks\":[{\"id\":\"fixture-task\",\"text\":\"Practice\",\"date\":\"2026-01-10\"}],\"links\":[],\"checks\":{}}",
+    "viaClassicaPlannerV3": "{\"recurring\":[],\"removedRecurringDefaults\":[],\"modes\":{},\"chat\":[]}",
+    "viaClassicaEnglishV1": "{\"history\": [{\"taskId\": \"fixture\", \"ts\": 1}], \"dict\": [{\"key\": \"sample\", \"unit\": \"sample\", \"translation\": \"пример\"}], \"topicHistory\": []}",
+    "viaClassicaEnglishDiagnosticsV1": "{\"schemaVersion\":1,\"attempts\":[]}",
+    "viaClassicaEventsV1": "{\"schema\":\"via-classica-events-v1\",\"checkedAt\":\"2026-01-01\",\"events\":[]}",
+    "viaClassicaLegacyFixture": "opaque"
+  },
+  "sessionStorage": {
+    "viaClassicaReturnTask": null
+  }
+}
